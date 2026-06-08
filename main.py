@@ -8,13 +8,15 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont, QTextCharFormat, QPen, QColor, QTextCursor, QPixmap, QPainter
 
+from config import init_config, load_config
+
 BG_PATH = str(Path(__file__).parent.resolve() / "background.png")
 LOG_FORMAT = "%(asctime)s [%(levelname)s] %(message)s"
 DATE_FORMAT = "%H:%M:%S"
 
 
 class LogTextEdit(QTextEdit):
-    def __init__(self, parent=None):
+    def __init__(self, font_cfg=None, parent=None):
         super().__init__(parent)
         self.setReadOnly(True)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -27,9 +29,12 @@ class LogTextEdit(QTextEdit):
             "}"
         )
 
-        font = QFont("monospace", 13)
+        font_cfg = font_cfg or {}
+        font = QFont(font_cfg.get("family", "monospace"), font_cfg.get("size", 13))
         font.setStyleHint(QFont.Monospace)
-        font.setWeight(QFont.Bold)
+        weight_str = font_cfg.get("weight", "Bold")
+        weight = getattr(QFont, weight_str, QFont.Bold)
+        font.setWeight(weight)
         self.setFont(font)
 
         self._fmt = QTextCharFormat()
@@ -79,13 +84,15 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("Android TV")
         self.resize(900, 600)
 
+        self._cfg = init_config()
+
         central = BackgroundWidget(BG_PATH)
         self.setCentralWidget(central)
 
         layout = QVBoxLayout(central)
         layout.setContentsMargins(20, 20, 20, 20)
 
-        self._log_widget = LogTextEdit()
+        self._log_widget = LogTextEdit(self._cfg.get("font"))
         layout.addWidget(self._log_widget)
 
         self._handler = LogHandler(self._log_widget)
