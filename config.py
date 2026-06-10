@@ -8,6 +8,8 @@ CONFIG_DIR = Path(user_config_dir(APP_NAME))
 CONFIG_PATH = CONFIG_DIR / "config.yaml"
 
 DEFAULT_CONFIG = {
+    "host": "",
+    "discovery_timeout": 5,
     "font": {
         "family": "monospace",
         "size": 13,
@@ -25,3 +27,7 @@ def init_config():
 
 def load_config():
     return yaml.safe_load(CONFIG_PATH.read_text()) if CONFIG_PATH.exists() else dict(DEFAULT_CONFIG)
+
+
+def save_config(cfg):
+    CONFIG_PATH.write_text(yaml.dump(cfg, default_flow_style=False))

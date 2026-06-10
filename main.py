@@ -5,10 +5,12 @@ from pathlib import Path
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QTextEdit, QVBoxLayout, QWidget,
 )
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QFont, QTextCharFormat, QPen, QColor, QTextCursor, QPixmap, QPainter
 
-from config import init_config, load_config
+from config import init_config, load_config, save_config
+from discovery import discover_hosts
+from host_selector import HostSelector
 
 BG_PATH = str(Path(__file__).parent.resolve() / "background.png")
 LOG_FORMAT = "%(asctime)s [%(levelname)s] %(message)s"
@@ -85,6 +87,8 @@ class MainWindow(QMainWindow):
         self.resize(900, 600)
 
         self._cfg = init_config()
+        self._selector = None
+        self._darken = None
 
         central = BackgroundWidget(BG_PATH)
         self.setCentralWidget(central)
@@ -100,6 +104,66 @@ class MainWindow(QMainWindow):
         logging.getLogger().setLevel(logging.INFO)
 
         self._add_samples()
+
+        QTimer.singleShot(100, self._check_host)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        rect = self.centralWidget().rect()
+        if self._darken and self._darken.isVisible():
+            self._darken.setGeometry(rect)
+        if self._selector and self._selector.isVisible():
+            self._selector.setGeometry(rect)
+
+    def _check_host(self):
+        host = self._cfg.get("host", "")
+        if host:
+            logging.info("Using saved host: %s", host)
+            return
+
+        logging.info("Discovering devices (timeout %ss)...",
+                      self._cfg.get("discovery_timeout", 5))
+        hosts = discover_hosts(self._cfg.get("discovery_timeout", 5))
+
+        for h in hosts:
+            logging.info("Found %s at %s:%d", h["name"], h["address"], h["port"])
+
+        if not hosts:
+            logging.warning("No devices found on the network")
+        elif len(hosts) == 1:
+            self._on_host_selected(f"{hosts[0]['address']}:{hosts[0]['port']}", hosts[0])
+        else:
+            self._show_selector(hosts)
+
+    def _show_selector(self, hosts):
+        central = self.centralWidget()
+        rect = central.rect()
+
+        self._darken = QWidget(central)
+        self._darken.setStyleSheet("background: rgba(0, 0, 0, 160);")
+        self._darken.setGeometry(rect)
+        self._darken.show()
+        self._darken.raise_()
+
+        base_size = self._cfg.get("font", {}).get("size", 13)
+        self._selector = HostSelector(hosts, base_size, central)
+        self._selector.selected.connect(self._on_host_selected)
+        self._selector.setGeometry(rect)
+        self._selector.show()
+        self._selector.raise_()
+
+    def _on_host_selected(self, host_key, host_info):
+        if self._darken:
+            self._darken.hide()
+            self._darken.deleteLater()
+            self._darken = None
+        if self._selector:
+            self._selector.hide()
+            self._selector.deleteLater()
+            self._selector = None
+        self._cfg["host"] = host_key
+        save_config(self._cfg)
+        logging.info("Selected %s (%s)", host_info["name"], host_key)
 
     def _add_samples(self):
         logging.info("Application started")
