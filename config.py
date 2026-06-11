@@ -9,13 +9,23 @@ CONFIG_PATH = CONFIG_DIR / "config.yaml"
 
 DEFAULT_CONFIG = {
     "host": "",
+    "mac": "",
+    "client_name": "ATVFront",
     "discovery_timeout": 5,
     "font": {
-        "family": "monospace",
+        "family": "Noto Sans Mono",
         "size": 13,
         "weight": "Bold",
     },
 }
+
+
+def cert_path():
+    return str(CONFIG_DIR / "cert.pem")
+
+
+def key_path():
+    return str(CONFIG_DIR / "key.pem")
 
 
 def init_config():

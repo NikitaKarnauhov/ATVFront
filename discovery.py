@@ -1,3 +1,4 @@
+import subprocess
 import time
 from zeroconf import Zeroconf, ServiceBrowser, ServiceListener
 
@@ -56,3 +57,22 @@ def discover_hosts(timeout=5):
     browser.cancel()
     zc.close()
     return hosts
+
+
+def resolve_mac(ip, ping=True):
+    if ping:
+        subprocess.run(
+            ["ping", "-c1", "-W1", ip],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        time.sleep(0.2)
+
+    try:
+        with open("/proc/net/arp") as f:
+            for line in f:
+                parts = line.split()
+                if parts and parts[0] == ip:
+                    return parts[3].upper()
+    except FileNotFoundError:
+        pass
+    return ""

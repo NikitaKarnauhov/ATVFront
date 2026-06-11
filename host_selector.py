@@ -3,11 +3,12 @@ from PySide6.QtCore import Qt, Signal
 
 
 class _HostButton(QWidget):
-    def __init__(self, name, address, name_size, ip_size, parent=None):
+    def __init__(self, name, address, note, name_size, ip_size, parent=None):
         super().__init__(parent)
         self.setAttribute(Qt.WA_StyledBackground, True)
         self._name_label = QLabel(name)
         self._ip_label = QLabel(address)
+        self._note_label = None
 
         self._name_label.setStyleSheet(
             f"font-size: {name_size}pt; font-weight: bold;"
@@ -24,7 +25,18 @@ class _HostButton(QWidget):
         layout.addWidget(self._name_label)
         layout.addWidget(self._ip_label)
 
-        self.setFixedSize(420, 70)
+        if note:
+            note_size = max(ip_size - 1, 6)
+            self._note_label = QLabel(note)
+            self._note_label.setStyleSheet(
+                f"font-size: {note_size}pt; font-weight: normal;"
+                f" color: #E06060; background: transparent;"
+            )
+            layout.addWidget(self._note_label)
+            self.setFixedSize(420, 84)
+        else:
+            self.setFixedSize(420, 70)
+
         self.setFocusPolicy(Qt.NoFocus)
 
     def set_selected(self, selected):
@@ -59,13 +71,15 @@ class HostSelector(QWidget):
         }
     """
 
-    def __init__(self, hosts, base_font_size=13, parent=None):
+    def __init__(self, hosts, base_font_size=13, failed_hosts=None, parent=None):
         super().__init__(parent)
         self.setAttribute(Qt.WA_StyledBackground, True)
         self.setStyleSheet("HostSelector { background: rgba(0, 0, 0, 215); }")
         self._hosts = hosts
         self._buttons = []
         self._current = 0
+
+        failed_hosts = failed_hosts or set()
 
         title_size = base_font_size + 3
         name_size = base_font_size + 1
@@ -84,7 +98,9 @@ class HostSelector(QWidget):
         layout.addWidget(title)
 
         for host in hosts:
-            btn = _HostButton(host["name"], host["address"], name_size, ip_size)
+            host_key = f"{host['address']}:{host['port']}"
+            note = "Connection failed" if host_key in failed_hosts else ""
+            btn = _HostButton(host["name"], host["address"], note, name_size, ip_size)
             btn.setStyleSheet(self._BUTTON_STYLE)
             layout.addWidget(btn)
             self._buttons.append(btn)
