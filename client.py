@@ -29,6 +29,7 @@ class RemoteClient(QObject):
         self._runner.start()
         self._alive = True
         self._pairing_future = None
+        self._remote = None
 
         self._q = queue.Queue()
         self._timer = QTimer(self)
@@ -55,6 +56,12 @@ class RemoteClient(QObject):
         self._timer.stop()
         self._runner.stop()
         self._runner.wait(3000)
+
+    def send_key(self, key_code, direction=0):
+        if not self._remote:
+            return
+        self._remote.send_key_command(key_code, direction)
+        log.info("Sent %s", key_code)
 
     def _poll(self):
         try:
@@ -109,7 +116,7 @@ class RemoteClient(QObject):
         )
         await remote.async_generate_cert_if_missing()
         await asyncio.wait_for(remote.async_connect(), timeout=8)
-        remote.disconnect()
+        self._remote = remote
         log.info("Connected to %s:%d", self._host, self._port)
 
     async def _do_full_pairing(self):

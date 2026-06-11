@@ -27,6 +27,7 @@ DATE_FORMAT = "%H:%M:%S"
 class LogListWidget(QListWidget):
     def __init__(self, font_cfg=None, parent=None):
         super().__init__(parent)
+        self.setFocusPolicy(Qt.NoFocus)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setStyleSheet(
@@ -94,6 +95,31 @@ class MainWindow(QMainWindow):
     WOL_RETRY_DELAY = 6000    # ms
     CONNECT_TIMEOUT = 8000    # ms
 
+    _KEY_MAP = {
+        Qt.Key_Up: "KEYCODE_DPAD_UP",
+        Qt.Key_Down: "KEYCODE_DPAD_DOWN",
+        Qt.Key_Left: "KEYCODE_DPAD_LEFT",
+        Qt.Key_Right: "KEYCODE_DPAD_RIGHT",
+        Qt.Key_Return: "KEYCODE_DPAD_CENTER",
+        Qt.Key_Enter: "KEYCODE_DPAD_CENTER",
+        Qt.Key_Space: "KEYCODE_DPAD_CENTER",
+        Qt.Key_Backspace: "KEYCODE_BACK",
+        Qt.Key_Escape: "KEYCODE_BACK",
+        Qt.Key_Home: "KEYCODE_HOME",
+        Qt.Key_Menu: "KEYCODE_MENU",
+        Qt.Key_PageUp: "KEYCODE_CHANNEL_UP",
+        Qt.Key_PageDown: "KEYCODE_CHANNEL_DOWN",
+        Qt.Key.Key_VolumeUp: "KEYCODE_VOLUME_UP",
+        Qt.Key.Key_VolumeDown: "KEYCODE_VOLUME_DOWN",
+        Qt.Key.Key_VolumeMute: "KEYCODE_VOLUME_MUTE",
+        Qt.Key.Key_MediaPlay: "KEYCODE_MEDIA_PLAY",
+        Qt.Key.Key_MediaPause: "KEYCODE_MEDIA_PAUSE",
+        Qt.Key.Key_MediaTogglePlayPause: "KEYCODE_MEDIA_PLAY_PAUSE",
+        Qt.Key.Key_MediaStop: "KEYCODE_MEDIA_STOP",
+        Qt.Key.Key_MediaNext: "KEYCODE_MEDIA_NEXT",
+        Qt.Key.Key_MediaPrevious: "KEYCODE_MEDIA_PREVIOUS",
+    }
+
     def __init__(self, pair_only=False):
         super().__init__()
         self._pair_only = pair_only
@@ -128,7 +154,31 @@ class MainWindow(QMainWindow):
 
         self._add_samples()
 
+        QApplication.instance().installEventFilter(self)
         QTimer.singleShot(100, self._check_host)
+
+    def eventFilter(self, obj, event):
+        from PySide6.QtCore import QEvent
+        if event.type() == QEvent.KeyPress:
+            if self._pairing and self._pairing.isVisible():
+                return super().eventFilter(obj, event)
+            if self._selector and self._selector.isVisible():
+                return super().eventFilter(obj, event)
+            if self._client and self._client._remote:
+                self._forward_key(event)
+                return True
+        return super().eventFilter(obj, event)
+
+    def _forward_key(self, event):
+        key_code = self._KEY_MAP.get(event.key())
+        if key_code:
+            self._client.send_key(key_code)
+            return
+        ch = event.text().upper()
+        if ch and "A" <= ch <= "Z":
+            self._client.send_key(f"KEYCODE_{ch}")
+        elif ch and "0" <= ch <= "9":
+            self._client.send_key(f"KEYCODE_{ch}")
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
