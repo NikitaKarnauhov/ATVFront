@@ -1,9 +1,7 @@
-import subprocess
 import time
 from zeroconf import Zeroconf, ServiceBrowser, ServiceListener
 
-
-SERVICE_TYPE = "_androidtvremote2._tcp.local."
+SERVICE_TYPE = "_adb._tcp.local."
 
 
 class _Listener(ServiceListener):
@@ -51,28 +49,9 @@ def discover_hosts(timeout=5):
         hosts.append({
             "name": display_name,
             "address": addr,
-            "port": info.port,
+            "port": info.port or 5555,
         })
 
     browser.cancel()
     zc.close()
     return hosts
-
-
-def resolve_mac(ip, ping=True):
-    if ping:
-        subprocess.run(
-            ["ping", "-c1", "-W1", ip],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
-        time.sleep(0.2)
-
-    try:
-        with open("/proc/net/arp") as f:
-            for line in f:
-                parts = line.split()
-                if parts and parts[0] == ip:
-                    return parts[3].upper()
-    except FileNotFoundError:
-        pass
-    return ""
