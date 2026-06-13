@@ -54,13 +54,23 @@ class RemoteClient(QObject):
     def shutdown(self):
         self._alive = False
         self._timer.stop()
+        if self._remote:
+            try:
+                self._runner._loop.call_soon_threadsafe(self._remote.disconnect)
+            except Exception:
+                pass
+            self._remote = None
         self._runner.stop()
-        self._runner.wait(3000)
+        if not self._runner.wait(3000):
+            self._runner.terminate()
+            self._runner.wait(1000)
 
     def send_key(self, key_code, direction=0):
         if not self._remote:
             return
-        self._remote.send_key_command(key_code, direction)
+        self._runner._loop.call_soon_threadsafe(
+            self._remote.send_key_command, key_code, direction,
+        )
         log.info("Sent %s", key_code)
 
     def _poll(self):

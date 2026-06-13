@@ -8,7 +8,7 @@ class PairingOverlay(QWidget):
     code_entered = Signal(str)
     cancelled = Signal()
 
-    def __init__(self, length=6, parent=None):
+    def __init__(self, length=6, device_name="", parent=None):
         super().__init__(parent)
         self.setAttribute(Qt.WA_StyledBackground, True)
         self.setStyleSheet(
@@ -23,6 +23,14 @@ class PairingOverlay(QWidget):
         layout = QVBoxLayout(self)
         layout.setAlignment(Qt.AlignCenter)
         layout.setSpacing(20)
+
+        if device_name:
+            name_label = QLabel(f"Pairing with: {device_name}")
+            name_label.setAlignment(Qt.AlignCenter)
+            name_label.setStyleSheet(
+                "color: #D0D0D0; font-size: 14pt; font-weight: bold;"
+            )
+            layout.addWidget(name_label)
 
         title = QLabel("Enter pairing code shown on TV:")
         title.setAlignment(Qt.AlignCenter)

@@ -133,6 +133,7 @@ class MainWindow(QMainWindow):
         self._pairing = None
         self._failed_hosts = set()
         self._pending_connect = None
+        self._from_selector = False
 
         central = BackgroundWidget(BG_PATH)
         self.setCentralWidget(central)
@@ -156,6 +157,13 @@ class MainWindow(QMainWindow):
 
         QApplication.instance().installEventFilter(self)
         QTimer.singleShot(100, self._check_host)
+
+    def closeEvent(self, event):
+        if self._client:
+            self._client.shutdown()
+            self._client.deleteLater()
+            self._client = None
+        super().closeEvent(event)
 
     def eventFilter(self, obj, event):
         from PySide6.QtCore import QEvent
@@ -225,8 +233,9 @@ class MainWindow(QMainWindow):
         else:
             self._show_selector(hosts, failed_hosts or self._failed_hosts)
 
-    def _try_connect(self, host_key, host_info, is_retry=False):
+    def _try_connect(self, host_key, host_info, is_retry=False, from_selector=False):
         self._pending_connect = (host_key, host_info)
+        self._from_selector = from_selector
         ip = host_info["address"]
         port = host_info.get("port", 6466)
 
@@ -277,6 +286,8 @@ class MainWindow(QMainWindow):
             return
         host_key, host_info = self._pending_connect
         self._pending_connect = None
+        from_selector = self._from_selector
+        self._from_selector = False
 
         mac = self._cfg.get("mac", "")
 
@@ -285,10 +296,11 @@ class MainWindow(QMainWindow):
         elif reason == "connection_timeout":
             logging.warning("Device unresponsive — no reply within timeout")
         elif reason == "invalid_auth":
-            logging.warning("Authentication rejected — starting pairing")
-            self._pending_connect = (host_key, host_info)
-            self._start_pairing(host_info)
-            return
+            logging.warning("Authentication rejected — device unpaired or cert expired")
+            if from_selector:
+                self._pending_connect = (host_key, host_info)
+                self._start_pairing(host_info)
+                return
         elif reason == "connection_closed":
             logging.warning("Connection closed by device after handshake")
         else:
@@ -321,7 +333,7 @@ class MainWindow(QMainWindow):
         central = self.centralWidget()
         rect = central.rect()
 
-        self._pairing = PairingOverlay(6, central)
+        self._pairing = PairingOverlay(6, host_info.get("name", ""), central)
         self._pairing.code_entered.connect(self._on_pairing_code)
         self._pairing.cancelled.connect(self._on_pairing_cancelled)
         self._pairing.setGeometry(rect)
@@ -439,7 +451,7 @@ class MainWindow(QMainWindow):
             logging.info("Starting pairing with %s", host_info["name"])
             self._start_pairing(host_info)
         else:
-            self._try_connect(host_key, host_info)
+            self._try_connect(host_key, host_info, from_selector=True)
 
     def _add_samples(self):
         logging.info("Application started")
