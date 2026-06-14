@@ -3,6 +3,10 @@ import argparse
 import logging
 from pathlib import Path
 
+_VENDOR = str(Path(__file__).parent / "_vendor")
+if _VENDOR not in sys.path:
+    sys.path.insert(0, _VENDOR)
+
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QListWidget, QListWidgetItem,
     QVBoxLayout, QWidget,
