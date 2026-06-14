@@ -1,0 +1,152 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+
+#: main.py
+msgid "ADB connected"
+msgstr "ADB подключен"
+
+#: main.py
+msgid "ADB connection failed"
+msgstr "Ошибка подключения ADB"
+
+#: main.py
+msgid "Android TV"
+msgstr "Android TV"
+
+#: main.py
+msgid "Application started"
+msgstr "Приложение запущено"
+
+#: host_selector.py
+msgid "Connection failed"
+msgstr "Ошибка подключения"
+
+#: musiccast.py
+msgid "MusicCast"
+msgstr "MusicCast"
+
+#: main.py
+msgid "MusicCast connected"
+msgstr "MusicCast подключен"
+
+#: main.py
+msgid "MusicCast connection failed"
+msgstr "Ошибка подключения MusicCast"
+
+#: host_selector.py
+msgid "Select a device:"
+msgstr "Выберите устройство:"
+
+#: gamepad.py
+msgid "Gamepad connected (event)"
+msgstr "Геймпад подключен"
+
+#: gamepad.py
+msgid "Gamepad disconnected (event)"
+msgstr "Геймпад отключен"
+
+#: gamepad.py
+msgid "Gamepad read error — disconnected"
+msgstr "Ошибка чтения геймпада — отключен"
+
+#: main.py
+msgid "Multiple MusicCast devices found, please select one"
+msgstr "Найдено несколько устройств MusicCast, выберите одно"
+
+#: main.py
+msgid "No ADB devices found"
+msgstr "Устройства ADB не найдены"
+
+#: main.py
+msgid "Auto-selecting MusicCast %s"
+msgstr "Авто-выбор MusicCast %s"
+
+#: gamepad.py
+msgid "Cannot open gamepad: %s"
+msgstr "Не удалось открыть геймпад: %s"
+
+#: adb_client.py
+msgid "Connect error: %s"
+msgstr "Ошибка подключения: %s"
+
+#: adb_client.py
+msgid "Connected to %s"
+msgstr "Подключено к %s"
+
+#: main.py
+msgid "Connecting ADB to %s:%d..."
+msgstr "Подключение ADB к %s:%d..."
+
+#: main.py
+msgid "Connecting MusicCast to %s:%d..."
+msgstr "Подключение MusicCast к %s:%d..."
+
+#: main.py
+msgid "Discovering ADB devices (timeout %ss)..."
+msgstr "Поиск устройств ADB (таймаут %sс)..."
+
+#: main.py
+msgid "Discovering devices (timeout %ss)..."
+msgstr "Поиск устройств (таймаут %sс)..."
+
+#: main.py
+msgid "Found %s [%s] at %s:%d"
+msgstr "Найдено %s [%s] на %s:%d"
+
+#: main.py
+msgid "Found %s at %s:%d"
+msgstr "Найдено %s на %s:%d"
+
+#: gamepad.py
+msgid "Gamepad: %s (%d axes, %d buttons, %d hats)"
+msgstr "Геймпад: %s (%d осей, %d кнопок, %d крестовин)"
+
+#: adb_client.py
+msgid "Keyevent error: %s"
+msgstr "Ошибка отправки клавиши: %s"
+
+#: musiccast.py
+msgid "MusicCast connected to %s"
+msgstr "MusicCast подключен к %s"
+
+#: musiccast.py
+msgid "MusicCast input error: %s"
+msgstr "Ошибка входа MusicCast: %s"
+
+#: musiccast.py
+msgid "MusicCast input set to %s"
+msgstr "Вход MusicCast переключен на %s"
+
+#: musiccast.py
+msgid "MusicCast key error: %s"
+msgstr "Ошибка клавиши MusicCast: %s"
+
+#: musiccast.py
+msgid "MusicCast sent %s"
+msgstr "MusicCast отправлено %s"
+
+#: main.py
+msgid "Selected ADB %s (%s:%d)"
+msgstr "Выбран ADB %s (%s:%d)"
+
+#: main.py
+msgid "Selected MusicCast %s (%s:%d)"
+msgstr "Выбран MusicCast %s (%s:%d)"
+
+#: adb_client.py
+msgid "Sent key %s (%d)"
+msgstr "Отправлена клавиша %s (%d)"
+
+#: adb_client.py
+msgid "Sent key code %d"
+msgstr "Отправлен код клавиши %d"
+
+#: main.py
+msgid "Using saved ADB host: %s"
+msgstr "Используется сохранённый ADB хост: %s"
+
+#: main.py
+msgid "Using saved MusicCast host: %s"
+msgstr "Используется сохранённый MusicCast хост: %s"

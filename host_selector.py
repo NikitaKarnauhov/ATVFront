@@ -1,6 +1,13 @@
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel
 from PySide6.QtCore import Qt, Signal
 
+from i18n import _
+
+TYPE_LABELS = {
+    "adb": _("Android TV"),
+    "musiccast": _("MusicCast"),
+}
+
 
 class _HostButton(QWidget):
     def __init__(self, name, address, note, device_type, name_size, ip_size, parent=None):
@@ -32,7 +39,7 @@ class _HostButton(QWidget):
         }
         type_text, type_color = type_map.get(device_type, (device_type, "#808080"))
         type_size = max(ip_size - 1, 6)
-        self._type_label = QLabel(type_text)
+        self._type_label = QLabel(TYPE_LABELS.get(device_type, device_type))
         self._type_label.setStyleSheet(
             f"font-size: {type_size}pt; font-weight: normal;"
             f" color: {type_color}; background: transparent;"
@@ -103,7 +110,7 @@ class HostSelector(QWidget):
         layout.setAlignment(Qt.AlignCenter)
         layout.setSpacing(10)
 
-        title = QLabel("Select a device:")
+        title = QLabel(_("Select a device:"))
         title.setAlignment(Qt.AlignCenter)
         title.setStyleSheet(
             f"color: #A0A0A0; font-size: {title_size}pt;"
@@ -113,7 +120,7 @@ class HostSelector(QWidget):
 
         for host in hosts:
             host_key = f"{host['address']}:{host['port']}"
-            note = "Connection failed" if host_key in failed_hosts else ""
+            note = _("Connection failed") if host_key in failed_hosts else ""
             btn = _HostButton(
                 host["name"], host["address"], note,
                 host.get("type", ""), name_size, ip_size,

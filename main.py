@@ -20,6 +20,7 @@ from host_selector import HostSelector
 from adb_client import AdbClient
 from musiccast import MusicCastClient
 from gamepad import GamepadPoller
+from i18n import _, __
 
 BG_PATH = str(Path(__file__).parent.resolve() / "background.png")
 LOG_FORMAT = "%(asctime)s [%(levelname)s] %(message)s"
@@ -123,7 +124,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self._was_large = False
-        self.setWindowTitle("Android TV")
+        self.setWindowTitle(_("Android TV"))
         self.resize(900, 600)
 
         self._cfg = init_config()
@@ -221,14 +222,14 @@ class MainWindow(QMainWindow):
         mcast_host = self._cfg.get("mcast_host", "")
 
         if adb_host:
-            logging.info("Using saved ADB host: %s", adb_host)
+            logging.info(__("Using saved ADB host: %s", adb_host))
             parts = adb_host.split(":")
             ip = parts[0]
             port = int(parts[1]) if len(parts) > 1 else 5555
             self._try_adb_connect(ip, port)
 
         if mcast_host:
-            logging.info("Using saved MusicCast host: %s", mcast_host)
+            logging.info(__("Using saved MusicCast host: %s", mcast_host))
             parts = mcast_host.split(":")
             ip = parts[0]
             port = int(parts[1]) if len(parts) > 1 else 80
@@ -242,23 +243,27 @@ class MainWindow(QMainWindow):
         self._discover_all()
 
     def _discover_all(self):
-        logging.info("Discovering devices (timeout %ss)...",
-                      self._cfg.get("discovery_timeout", 5))
+        logging.info(
+            __("Discovering devices (timeout %ss)...",
+               self._cfg.get("discovery_timeout", 5))
+        )
         hosts = discover_hosts(self._cfg.get("discovery_timeout", 5))
 
         adb_hosts = [h for h in hosts if h.get("type") == "adb"]
         mcast_hosts = [h for h in hosts if h.get("type") == "musiccast"]
 
         for h in hosts:
-            logging.info("Found %s [%s] at %s:%d",
-                          h["name"], h.get("type", ""), h["address"], h["port"])
+            logging.info(
+                __("Found %s [%s] at %s:%d",
+                   h["name"], h.get("type", ""), h["address"], h["port"])
+            )
 
         if len(mcast_hosts) == 1:
             mc = mcast_hosts[0]
-            logging.info("Auto-selecting MusicCast %s", mc["name"])
+            logging.info(__("Auto-selecting MusicCast %s", mc["name"]))
             self._try_mcast_connect(mc["address"], mc["port"])
         elif len(mcast_hosts) > 1:
-            logging.info("Multiple MusicCast devices found, please select one")
+            logging.info(__("Multiple MusicCast devices found, please select one"))
             self._show_selector(mcast_hosts, target="musiccast")
             return
 
@@ -267,26 +272,28 @@ class MainWindow(QMainWindow):
         elif len(adb_hosts) > 1:
             self._show_selector(adb_hosts, target="adb")
         elif not adb_hosts:
-            logging.warning("No ADB devices found")
+            logging.warning(__("No ADB devices found"))
 
     def _discover_and_select_adb(self):
-        logging.info("Discovering ADB devices (timeout %ss)...",
-                      self._cfg.get("discovery_timeout", 5))
+        logging.info(
+            __("Discovering ADB devices (timeout %ss)...",
+               self._cfg.get("discovery_timeout", 5))
+        )
         hosts = discover_hosts(self._cfg.get("discovery_timeout", 5))
         adb_hosts = [h for h in hosts if h.get("type") == "adb"]
 
         for h in adb_hosts:
-            logging.info("Found %s at %s:%d", h["name"], h["address"], h["port"])
+            logging.info(__("Found %s at %s:%d", h["name"], h["address"], h["port"]))
 
         if not adb_hosts:
-            logging.warning("No ADB devices found")
+            logging.warning(__("No ADB devices found"))
         elif len(adb_hosts) == 1:
             self._on_adb_selected(adb_hosts[0])
         else:
             self._show_selector(adb_hosts, target="adb")
 
     def _try_adb_connect(self, ip, port=5555, name=""):
-        logging.info("Connecting ADB to %s:%d...", ip, port)
+        logging.info(__("Connecting ADB to %s:%d...", ip, port))
 
         if self._gamepad:
             self._gamepad.stop()
@@ -294,7 +301,7 @@ class MainWindow(QMainWindow):
 
         self._adb = AdbClient(ip, port)
         if self._adb.connect():
-            logging.info("ADB connected")
+            logging.info(__("ADB connected"))
             self._device_type = "adb"
             self._cfg["adb_host"] = f"{ip}:{port}"
 
@@ -308,22 +315,22 @@ class MainWindow(QMainWindow):
             self._gamepad = GamepadPoller(self._adb.send_key_code)
             self._gamepad.start()
         else:
-            logging.warning("ADB connection failed")
+            logging.warning(__("ADB connection failed"))
             self._adb = None
             self._device_type = None
             self._cfg["adb_host"] = ""
             save_config(self._cfg)
 
     def _try_mcast_connect(self, ip, port=80):
-        logging.info("Connecting MusicCast to %s:%d...", ip, port)
+        logging.info(__("Connecting MusicCast to %s:%d...", ip, port))
         self._mcast = MusicCastClient(ip, port)
         if self._mcast.connect():
-            logging.info("MusicCast connected")
+            logging.info(__("MusicCast connected"))
             self._cfg["mcast_host"] = f"{ip}:{port}"
             save_config(self._cfg)
             self._check_input_switch()
         else:
-            logging.warning("MusicCast connection failed")
+            logging.warning(__("MusicCast connection failed"))
             self._mcast = None
             self._cfg["mcast_host"] = ""
             save_config(self._cfg)
@@ -352,8 +359,10 @@ class MainWindow(QMainWindow):
             self._selector.hide()
             self._selector.deleteLater()
             self._selector = None
-        logging.info("Selected ADB %s (%s:%d)",
-                      host_info["name"], host_info["address"], host_info["port"])
+        logging.info(
+            __("Selected ADB %s (%s:%d)",
+               host_info["name"], host_info["address"], host_info["port"])
+        )
         self._try_adb_connect(host_info["address"], host_info["port"],
                               host_info["name"])
 
@@ -363,8 +372,10 @@ class MainWindow(QMainWindow):
             self._selector.hide()
             self._selector.deleteLater()
             self._selector = None
-        logging.info("Selected MusicCast %s (%s:%d)",
-                      host_info["name"], host_info["address"], host_info["port"])
+        logging.info(
+            __("Selected MusicCast %s (%s:%d)",
+               host_info["name"], host_info["address"], host_info["port"])
+        )
         self._try_mcast_connect(host_info["address"], host_info["port"])
 
     def _show_darken(self):
@@ -383,7 +394,7 @@ class MainWindow(QMainWindow):
             self._darken = None
 
     def _add_samples(self):
-        logging.info("Application started")
+        logging.info(__("Application started"))
 
 
 def main():

@@ -2,6 +2,8 @@ import logging
 import socket
 import re
 
+from i18n import __
+
 log = logging.getLogger(__name__)
 
 MCAST_GRP = "239.255.255.250"
@@ -40,12 +42,9 @@ def discover_musiccast(timeout=5):
 
             text = data.decode(errors="replace")
             server = ""
-            location = ""
             for line in text.split("\r\n"):
                 if line.lower().startswith("server:"):
                     server = line.split(":", 1)[1].strip()
-                elif line.lower().startswith("location:"):
-                    location = line.split(":", 1)[1].strip()
 
             if "Network_Module" not in server and "MusicCast" not in server:
                 continue
@@ -82,7 +81,7 @@ class MusicCastClient:
         try:
             req = urllib.request.Request(f"{self._base}/system/getDeviceInfo")
             urllib.request.urlopen(req, timeout=5)
-            log.info("MusicCast connected to %s", self._host)
+            log.info(__("MusicCast connected to %s", self._host))
             return True
         except Exception:
             return False
@@ -117,9 +116,9 @@ class MusicCastClient:
         try:
             req = urllib.request.Request(f"{self._base}/{path}")
             urllib.request.urlopen(req, timeout=5)
-            log.info("MusicCast sent %s", key)
+            log.info(__("MusicCast sent %s", key))
         except Exception as e:
-            log.warning("MusicCast key error: %s", e)
+            log.warning(__("MusicCast key error: %s", e))
 
     def set_input(self, input_name):
         import urllib.request
@@ -128,6 +127,6 @@ class MusicCastClient:
                 f"{self._base}/main/setInput?input={input_name}"
             )
             urllib.request.urlopen(req, timeout=5)
-            log.info("MusicCast input set to %s", input_name)
+            log.info(__("MusicCast input set to %s", input_name))
         except Exception as e:
-            log.warning("MusicCast input error: %s", e)
+            log.warning(__("MusicCast input error: %s", e))

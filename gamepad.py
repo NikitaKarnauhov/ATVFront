@@ -3,26 +3,19 @@ import logging
 import pygame
 from pygame import joystick as pg_joystick
 from PySide6.QtCore import QTimer, QObject
+from i18n import __
 
 log = logging.getLogger(__name__)
 
 _BUTTON_MAP = {
-    0: 96,   # A
-    1: 97,   # B
-    2: 99,   # X
-    3: 100,  # Y
-    4: 102,  # L1
-    5: 103,  # R1
-    6: 108,  # Start/Back
-    7: 109,  # Select
-    8: 106,  # Left stick
-    9: 107,  # Right stick
-    10: 110, # Guide/Home
+    0: 96,  1: 97,  2: 99,  3: 100, 4: 102,
+    5: 103, 6: 108, 7: 109, 8: 106, 9: 107,
+    10: 110,
 }
 
 _AXIS_THRESHOLD = 0.5
 _POLL_INTERVAL = 16
-_RESCAN_TICKS = 60  # ~1s
+_RESCAN_TICKS = 60
 
 
 class GamepadPoller(QObject):
@@ -68,13 +61,13 @@ class GamepadPoller(QObject):
         try:
             self._joystick = pg_joystick.Joystick(index)
             self._joystick.init()
-            log.info("Gamepad: %s (%d axes, %d buttons, %d hats)",
-                      self._joystick.get_name(),
-                      self._joystick.get_numaxes(),
-                      self._joystick.get_numbuttons(),
-                      self._joystick.get_numhats())
+            log.info(__("Gamepad: %s (%d axes, %d buttons, %d hats)",
+                        self._joystick.get_name(),
+                        self._joystick.get_numaxes(),
+                        self._joystick.get_numbuttons(),
+                        self._joystick.get_numhats()))
         except pygame.error as e:
-            log.warning("Cannot open gamepad: %s", e)
+            log.warning(__("Cannot open gamepad: %s", e))
             self._joystick = None
 
     def _close_joystick(self):
@@ -94,11 +87,12 @@ class GamepadPoller(QObject):
 
         for event in pygame.event.get():
             if event.type == pygame.JOYDEVICEADDED:
-                log.info("Gamepad connected (event)")
+                log.info(__("Gamepad connected (event)"))
                 self._open(event.device_index)
             elif event.type == pygame.JOYDEVICEREMOVED:
-                if self._joystick and self._joystick.get_instance_id() == event.instance_id:
-                    log.info("Gamepad disconnected (event)")
+                if self._joystick and \
+                   self._joystick.get_instance_id() == event.instance_id:
+                    log.info(__("Gamepad disconnected (event)"))
                     self._close_joystick()
 
         if self._joystick and not self._joystick.get_init():
@@ -143,7 +137,7 @@ class GamepadPoller(QObject):
                     self._axis_held.discard(f"hat{h}_up")
                     self._axis_held.discard(f"hat{h}_down")
         except pygame.error:
-            log.info("Gamepad read error — disconnected")
+            log.info(__("Gamepad read error — disconnected"))
             self._close_joystick()
 
     def _poll_axis(self, axis, neg_code, pos_code):

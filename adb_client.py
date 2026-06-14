@@ -1,6 +1,7 @@
 import logging
 
 from ppadb.client import Client as AdbServer
+from i18n import __
 
 log = logging.getLogger(__name__)
 
@@ -53,10 +54,10 @@ class AdbClient:
             if ok:
                 self._device = _SERVER.device(self._target)
                 if self._device:
-                    log.info("Connected to %s", self._target)
+                    log.info(__("Connected to %s", self._target))
                     return True
         except Exception as e:
-            log.warning("Connect error: %s", e)
+            log.warning(__("Connect error: %s", e))
         return False
 
     def disconnect(self):
@@ -65,22 +66,6 @@ class AdbClient:
         except Exception:
             pass
         self._device = None
-
-    def send_key(self, qt_key):
-        code = _KEY_MAP.get(qt_key)
-        if code is not None:
-            self._keyevent(code)
-            log.info("Sent key %s (%d)", qt_key, code)
-
-    def send_key_code(self, code):
-        self._keyevent(code)
-        log.info("Sent key code %d", code)
-
-    def send_char(self, char):
-        code = _KEY_CHAR.get(char.upper())
-        if code is not None:
-            self._keyevent(code)
-            log.info("Sent key %s (%d)", char, code)
 
     def get_device_name(self):
         if not self._device:
@@ -95,9 +80,27 @@ class AdbClient:
         except Exception:
             pass
         return ""
+
+    def send_key(self, qt_key):
+        code = _KEY_MAP.get(qt_key)
+        if code is not None:
+            self._keyevent(code)
+            log.info(__("Sent key %s (%d)", qt_key, code))
+
+    def send_key_code(self, code):
+        self._keyevent(code)
+        log.info(__("Sent key code %d", code))
+
+    def send_char(self, char):
+        code = _KEY_CHAR.get(char.upper())
+        if code is not None:
+            self._keyevent(code)
+            log.info(__("Sent key %s (%d)", char, code))
+
+    def _keyevent(self, code):
         if not self._device:
             return
         try:
             self._device.shell(f"input keyevent {code}")
         except Exception as e:
-            log.warning("Keyevent error: %s", e)
+            log.warning(__("Keyevent error: %s", e))
