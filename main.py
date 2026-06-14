@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 from PySide6.QtCore import Qt, QTimer, QEvent
-from PySide6.QtGui import QFont, QColor, QPixmap, QPainter, QBrush
+from PySide6.QtGui import QFont, QColor, QPixmap, QPainter, QBrush, QIcon
 
 from config import init_config, load_config, save_config
 from discovery import discover_hosts
@@ -381,6 +381,8 @@ def main():
     args = parser.parse_args()
 
     app = QApplication(sys.argv)
+    icon_path = Path(__file__).parent / "android.svg"
+    app.setWindowIcon(QIcon(str(icon_path)))
     window = MainWindow()
     window.show()
     sys.exit(app.exec())
