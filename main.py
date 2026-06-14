@@ -153,9 +153,6 @@ class MainWindow(QMainWindow):
         if self._gamepad:
             self._gamepad.stop()
             self._gamepad = None
-        if self._adb:
-            self._adb.disconnect()
-            self._adb = None
         super().closeEvent(event)
 
     def resizeEvent(self, event):
@@ -222,8 +219,6 @@ class MainWindow(QMainWindow):
     def _try_connect(self, ip, port=5555):
         logging.info("Connecting to %s:%d...", ip, port)
 
-        if self._adb:
-            self._adb.disconnect()
         if self._gamepad:
             self._gamepad.stop()
             self._gamepad = None

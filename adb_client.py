@@ -1,7 +1,10 @@
 import logging
-import subprocess
+
+from ppadb.client import Client as AdbServer
 
 log = logging.getLogger(__name__)
+
+_SERVER = AdbServer("127.0.0.1", 5037)
 
 _KEY_MAP = {
     "KEY_UP": 19,
@@ -42,46 +45,47 @@ class AdbClient:
         self._host = host
         self._port = port
         self._target = f"{host}:{port}"
-        self._connected = False
+        self._device = None
 
     def connect(self):
-        result = subprocess.run(
-            ["adb", "connect", self._target],
-            capture_output=True, text=True, timeout=10,
-        )
-        log.info("adb connect: %s", result.stdout.strip())
-        if "connected" in result.stdout.lower():
-            self._connected = True
-            return True
-        if "already connected" in result.stdout.lower():
-            self._connected = True
-            return True
+        try:
+            ok = _SERVER.remote_connect(self._host, self._port)
+            if ok:
+                self._device = _SERVER.device(self._target)
+                if self._device:
+                    log.info("Connected to %s", self._target)
+                    return True
+        except Exception as e:
+            log.warning("Connect error: %s", e)
         return False
 
     def disconnect(self):
-        subprocess.run(
-            ["adb", "disconnect", self._target],
-            capture_output=True, timeout=5,
-        )
+        try:
+            _SERVER.remote_disconnect(self._target)
+        except Exception:
+            pass
+        self._device = None
 
     def send_key(self, qt_key):
         code = _KEY_MAP.get(qt_key)
         if code is not None:
             self._keyevent(code)
-            log.info("Sent ADB key %s (%d)", qt_key, code)
+            log.info("Sent key %s (%d)", qt_key, code)
 
     def send_key_code(self, code):
         self._keyevent(code)
-        log.info("Sent ADB key code %d", code)
+        log.info("Sent key code %d", code)
 
     def send_char(self, char):
         code = _KEY_CHAR.get(char.upper())
         if code is not None:
             self._keyevent(code)
-            log.info("Sent ADB key %s (%d)", char, code)
+            log.info("Sent key %s (%d)", char, code)
 
     def _keyevent(self, code):
-        subprocess.run(
-            ["adb", "-s", self._target, "shell", "input", "keyevent", str(code)],
-            capture_output=True, timeout=5,
-        )
+        if not self._device:
+            return
+        try:
+            self._device.shell(f"input keyevent {code}")
+        except Exception as e:
+            log.warning("Keyevent error: %s", e)

@@ -3,3 +3,4 @@ platformdirs>=3.0
 PyYAML>=6.0
 zeroconf>=0.130
 pygame>=2.5
+pure-python-adb>=0.3.0.dev0
