@@ -1,7 +1,9 @@
 import time
 from zeroconf import Zeroconf, ServiceBrowser, ServiceListener
 
-SERVICE_TYPE = "_adb._tcp.local."
+from musiccast import discover_musiccast
+
+ADB_SERVICE_TYPE = "_adb._tcp.local."
 
 
 class _Listener(ServiceListener):
@@ -26,22 +28,23 @@ def _prefer_ipv4(addresses):
 
 
 def discover_hosts(timeout=5):
+    hosts = []
+
     zc = Zeroconf()
     listener = _Listener()
-    browser = ServiceBrowser(zc, SERVICE_TYPE, listener)
+    browser = ServiceBrowser(zc, ADB_SERVICE_TYPE, listener)
 
     time.sleep(timeout)
 
     seen = {}
     for name in listener._names:
-        info = zc.get_service_info(SERVICE_TYPE, name)
+        info = zc.get_service_info(ADB_SERVICE_TYPE, name)
         if info is None:
             continue
-        display_name = name.replace(SERVICE_TYPE, "").rstrip(".")
+        display_name = name.replace(ADB_SERVICE_TYPE, "").rstrip(".")
         if display_name not in seen:
             seen[display_name] = info
 
-    hosts = []
     for display_name, info in seen.items():
         addr = _prefer_ipv4(info.parsed_addresses())
         if addr is None:
@@ -50,8 +53,13 @@ def discover_hosts(timeout=5):
             "name": display_name,
             "address": addr,
             "port": info.port or 5555,
+            "type": "adb",
         })
 
     browser.cancel()
     zc.close()
+
+    mc_hosts = discover_musiccast(timeout=min(timeout, 5))
+    hosts.extend(mc_hosts)
+
     return hosts

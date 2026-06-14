@@ -3,12 +3,13 @@ from PySide6.QtCore import Qt, Signal
 
 
 class _HostButton(QWidget):
-    def __init__(self, name, address, note, name_size, ip_size, parent=None):
+    def __init__(self, name, address, note, device_type, name_size, ip_size, parent=None):
         super().__init__(parent)
         self.setAttribute(Qt.WA_StyledBackground, True)
         self._name_label = QLabel(name)
         self._ip_label = QLabel(address)
         self._note_label = None
+        self._type_label = None
 
         self._name_label.setStyleSheet(
             f"font-size: {name_size}pt; font-weight: bold;"
@@ -25,6 +26,19 @@ class _HostButton(QWidget):
         layout.addWidget(self._name_label)
         layout.addWidget(self._ip_label)
 
+        type_map = {
+            "adb": ("Android TV", "#8AC4FF"),
+            "musiccast": ("MusicCast", "#FFB870"),
+        }
+        type_text, type_color = type_map.get(device_type, (device_type, "#808080"))
+        type_size = max(ip_size - 1, 6)
+        self._type_label = QLabel(type_text)
+        self._type_label.setStyleSheet(
+            f"font-size: {type_size}pt; font-weight: normal;"
+            f" color: {type_color}; background: transparent;"
+        )
+        layout.addWidget(self._type_label)
+
         if note:
             note_size = max(ip_size - 1, 6)
             self._note_label = QLabel(note)
@@ -33,9 +47,9 @@ class _HostButton(QWidget):
                 f" color: #E06060; background: transparent;"
             )
             layout.addWidget(self._note_label)
-            self.setFixedSize(420, 84)
+            self.setFixedSize(420, 100)
         else:
-            self.setFixedSize(420, 70)
+            self.setFixedSize(420, 84)
 
         self.setFocusPolicy(Qt.NoFocus)
 
@@ -100,7 +114,10 @@ class HostSelector(QWidget):
         for host in hosts:
             host_key = f"{host['address']}:{host['port']}"
             note = "Connection failed" if host_key in failed_hosts else ""
-            btn = _HostButton(host["name"], host["address"], note, name_size, ip_size)
+            btn = _HostButton(
+                host["name"], host["address"], note,
+                host.get("type", ""), name_size, ip_size,
+            )
             btn.setStyleSheet(self._BUTTON_STYLE)
             layout.addWidget(btn)
             self._buttons.append(btn)

@@ -8,7 +8,8 @@ CONFIG_DIR = Path(user_config_dir(APP_NAME))
 CONFIG_PATH = CONFIG_DIR / "config.yaml"
 
 DEFAULT_CONFIG = {
-    "host": "",
+    "adb_host": "",
+    "mcast_host": "",
     "discovery_timeout": 5,
     "font": {
         "family": "Noto Sans Mono",

@@ -14,6 +14,7 @@ from config import init_config, load_config, save_config
 from discovery import discover_hosts
 from host_selector import HostSelector
 from adb_client import AdbClient
+from musiccast import MusicCastClient
 from gamepad import GamepadPoller
 
 BG_PATH = str(Path(__file__).parent.resolve() / "background.png")
@@ -117,6 +118,7 @@ _QT_TO_ADB_KEY = {
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
+        self._was_large = False
         self.setWindowTitle("Android TV")
         self.resize(900, 600)
 
@@ -124,7 +126,9 @@ class MainWindow(QMainWindow):
         self._selector = None
         self._darken = None
         self._adb = None
+        self._mcast = None
         self._gamepad = None
+        self._device_type = None
 
         central = BackgroundWidget(BG_PATH)
         self.setCentralWidget(central)
@@ -147,30 +151,15 @@ class MainWindow(QMainWindow):
         self._add_samples()
 
         QApplication.instance().installEventFilter(self)
-        QTimer.singleShot(100, self._check_host)
+        QTimer.singleShot(100, self._check_hosts)
 
     def closeEvent(self, event):
         if self._gamepad:
             self._gamepad.stop()
             self._gamepad = None
+        self._adb = None
+        self._mcast = None
         super().closeEvent(event)
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        rect = self.centralWidget().rect()
-        if self._darken and self._darken.isVisible():
-            self._darken.setGeometry(rect)
-        if self._selector and self._selector.isVisible():
-            self._selector.setGeometry(rect)
-
-    def eventFilter(self, obj, event):
-        if event.type() == QEvent.KeyPress:
-            if self._selector and self._selector.isVisible():
-                return super().eventFilter(obj, event)
-            if self._adb and self.isActiveWindow():
-                self._forward_key(event)
-                return True
-        return super().eventFilter(obj, event)
 
     def changeEvent(self, event):
         if event.type() == QEvent.ActivationChange and self._gamepad:
@@ -179,45 +168,121 @@ class MainWindow(QMainWindow):
             else:
                 self._gamepad.pause()
         super().changeEvent(event)
+        self._check_input_switch()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        rect = self.centralWidget().rect()
+        if self._darken and self._darken.isVisible():
+            self._darken.setGeometry(rect)
+        if self._selector and self._selector.isVisible():
+            self._selector.setGeometry(rect)
+        self._check_input_switch()
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.KeyPress:
+            if self._selector and self._selector.isVisible():
+                return super().eventFilter(obj, event)
+            if self._device_type and self.isActiveWindow():
+                self._forward_key(event)
+                return True
+        return super().eventFilter(obj, event)
 
     def _forward_key(self, event):
         key = _QT_TO_ADB_KEY.get(event.key())
         if key:
-            self._adb.send_key(key)
+            if self._device_type == "musiccast" and self._mcast:
+                self._mcast.send_key(key)
+            elif self._device_type == "adb" and self._adb:
+                self._adb.send_key(key)
             return
         ch = event.text()
-        if ch and ch.strip():
+        if ch and ch.strip() and self._adb:
             self._adb.send_char(ch)
 
-    def _check_host(self):
-        host = self._cfg.get("host", "")
-        if host:
-            logging.info("Using saved host: %s", host)
-            parts = host.split(":")
+    def _check_input_switch(self):
+        is_large = self.isFullScreen() or self.isMaximized()
+        if is_large == self._was_large:
+            return
+        self._was_large = is_large
+        if not self._mcast:
+            return
+        if is_large:
+            self._mcast.set_input("hdmi2")
+        else:
+            self._mcast.set_input("hdmi1")
+
+    def _check_hosts(self):
+        adb_host = self._cfg.get("adb_host", "")
+        mcast_host = self._cfg.get("mcast_host", "")
+
+        if adb_host:
+            logging.info("Using saved ADB host: %s", adb_host)
+            parts = adb_host.split(":")
             ip = parts[0]
             port = int(parts[1]) if len(parts) > 1 else 5555
-            self._try_connect(ip, port)
+            self._try_adb_connect(ip, port)
+
+        if mcast_host:
+            logging.info("Using saved MusicCast host: %s", mcast_host)
+            parts = mcast_host.split(":")
+            ip = parts[0]
+            port = int(parts[1]) if len(parts) > 1 else 80
+            self._try_mcast_connect(ip, port)
+
+        if adb_host or mcast_host:
+            if not adb_host:
+                self._discover_and_select_adb()
             return
 
-        self._discover_and_select()
+        self._discover_all()
 
-    def _discover_and_select(self):
+    def _discover_all(self):
         logging.info("Discovering devices (timeout %ss)...",
                       self._cfg.get("discovery_timeout", 5))
         hosts = discover_hosts(self._cfg.get("discovery_timeout", 5))
 
+        adb_hosts = [h for h in hosts if h.get("type") == "adb"]
+        mcast_hosts = [h for h in hosts if h.get("type") == "musiccast"]
+
         for h in hosts:
+            logging.info("Found %s [%s] at %s:%d",
+                          h["name"], h.get("type", ""), h["address"], h["port"])
+
+        if len(mcast_hosts) == 1:
+            mc = mcast_hosts[0]
+            logging.info("Auto-selecting MusicCast %s", mc["name"])
+            self._try_mcast_connect(mc["address"], mc["port"])
+        elif len(mcast_hosts) > 1:
+            logging.info("Multiple MusicCast devices found, please select one")
+            self._show_selector(mcast_hosts, target="musiccast")
+            return
+
+        if len(adb_hosts) == 1:
+            self._on_adb_selected(adb_hosts[0])
+        elif len(adb_hosts) > 1:
+            self._show_selector(adb_hosts, target="adb")
+        elif not adb_hosts:
+            logging.warning("No ADB devices found")
+
+    def _discover_and_select_adb(self):
+        logging.info("Discovering ADB devices (timeout %ss)...",
+                      self._cfg.get("discovery_timeout", 5))
+        hosts = discover_hosts(self._cfg.get("discovery_timeout", 5))
+        adb_hosts = [h for h in hosts if h.get("type") == "adb"]
+
+        for h in adb_hosts:
             logging.info("Found %s at %s:%d", h["name"], h["address"], h["port"])
 
-        if not hosts:
-            logging.warning("No devices found on the network")
-        elif len(hosts) == 1:
-            self._on_host_selected(hosts[0])
+        if not adb_hosts:
+            logging.warning("No ADB devices found")
+        elif len(adb_hosts) == 1:
+            self._on_adb_selected(adb_hosts[0])
         else:
-            self._show_selector(hosts)
+            self._show_selector(adb_hosts, target="adb")
 
-    def _try_connect(self, ip, port=5555):
-        logging.info("Connecting to %s:%d...", ip, port)
+    def _try_adb_connect(self, ip, port=5555):
+        logging.info("Connecting ADB to %s:%d...", ip, port)
 
         if self._gamepad:
             self._gamepad.stop()
@@ -225,37 +290,70 @@ class MainWindow(QMainWindow):
 
         self._adb = AdbClient(ip, port)
         if self._adb.connect():
-            logging.info("Connected")
-            self._cfg["host"] = f"{ip}:{port}"
+            logging.info("ADB connected")
+            self._device_type = "adb"
+            self._cfg["adb_host"] = f"{ip}:{port}"
             save_config(self._cfg)
             self._gamepad = GamepadPoller(self._adb.send_key_code)
             self._gamepad.start()
         else:
-            logging.warning("Connection failed")
+            logging.warning("ADB connection failed")
             self._adb = None
-            self._cfg["host"] = ""
+            self._device_type = None
+            self._cfg["adb_host"] = ""
             save_config(self._cfg)
-            self._discover_and_select()
 
-    def _show_selector(self, hosts):
+    def _try_mcast_connect(self, ip, port=80):
+        logging.info("Connecting MusicCast to %s:%d...", ip, port)
+        self._mcast = MusicCastClient(ip, port)
+        if self._mcast.connect():
+            logging.info("MusicCast connected")
+            self._cfg["mcast_host"] = f"{ip}:{port}"
+            save_config(self._cfg)
+            self._check_input_switch()
+        else:
+            logging.warning("MusicCast connection failed")
+            self._mcast = None
+            self._cfg["mcast_host"] = ""
+            save_config(self._cfg)
+
+    def _show_selector(self, hosts, target="adb"):
         self._show_darken()
 
         base_size = self._cfg.get("font", {}).get("size", 13)
         self._selector = HostSelector(hosts, base_size, None, self.centralWidget())
-        self._selector.selected.connect(self._on_host_selected)
+
+        if target == "musiccast":
+            self._selector.selected.connect(self._on_mcast_selected)
+        else:
+            self._selector.selected.connect(self._on_adb_selected_wrapper)
+
         self._selector.setGeometry(self.centralWidget().rect())
         self._selector.show()
         self._selector.raise_()
 
-    def _on_host_selected(self, host_info):
+    def _on_adb_selected_wrapper(self, host_key, host_info):
+        self._on_adb_selected(host_info)
+
+    def _on_adb_selected(self, host_info):
         self._hide_darken()
         if self._selector:
             self._selector.hide()
             self._selector.deleteLater()
             self._selector = None
-        logging.info("Selected %s (%s:%d)",
+        logging.info("Selected ADB %s (%s:%d)",
                       host_info["name"], host_info["address"], host_info["port"])
-        self._try_connect(host_info["address"], host_info["port"])
+        self._try_adb_connect(host_info["address"], host_info["port"])
+
+    def _on_mcast_selected(self, host_key, host_info):
+        self._hide_darken()
+        if self._selector:
+            self._selector.hide()
+            self._selector.deleteLater()
+            self._selector = None
+        logging.info("Selected MusicCast %s (%s:%d)",
+                      host_info["name"], host_info["address"], host_info["port"])
+        self._try_mcast_connect(host_info["address"], host_info["port"])
 
     def _show_darken(self):
         central = self.centralWidget()
