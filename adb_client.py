@@ -82,7 +82,19 @@ class AdbClient:
             self._keyevent(code)
             log.info("Sent key %s (%d)", char, code)
 
-    def _keyevent(self, code):
+    def get_device_name(self):
+        if not self._device:
+            return ""
+        try:
+            brand = self._device.shell("getprop ro.product.brand").strip()
+            model = self._device.shell("getprop ro.product.model").strip()
+            if brand and model:
+                return f"{brand} {model}"
+            elif model:
+                return model
+        except Exception:
+            pass
+        return ""
         if not self._device:
             return
         try:

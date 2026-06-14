@@ -281,7 +281,7 @@ class MainWindow(QMainWindow):
         else:
             self._show_selector(adb_hosts, target="adb")
 
-    def _try_adb_connect(self, ip, port=5555):
+    def _try_adb_connect(self, ip, port=5555, name=""):
         logging.info("Connecting ADB to %s:%d...", ip, port)
 
         if self._gamepad:
@@ -293,7 +293,14 @@ class MainWindow(QMainWindow):
             logging.info("ADB connected")
             self._device_type = "adb"
             self._cfg["adb_host"] = f"{ip}:{port}"
+
+            device_name = name or self._adb.get_device_name()
+            if device_name:
+                self._cfg["adb_name"] = device_name
             save_config(self._cfg)
+
+            title = device_name or f"{ip}:{port}"
+            self.setWindowTitle(f"Android TV — {title}")
             self._gamepad = GamepadPoller(self._adb.send_key_code)
             self._gamepad.start()
         else:
@@ -343,7 +350,8 @@ class MainWindow(QMainWindow):
             self._selector = None
         logging.info("Selected ADB %s (%s:%d)",
                       host_info["name"], host_info["address"], host_info["port"])
-        self._try_adb_connect(host_info["address"], host_info["port"])
+        self._try_adb_connect(host_info["address"], host_info["port"],
+                              host_info["name"])
 
     def _on_mcast_selected(self, host_key, host_info):
         self._hide_darken()
