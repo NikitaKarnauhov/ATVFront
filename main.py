@@ -14,6 +14,7 @@ from config import init_config, load_config, save_config
 from discovery import discover_hosts
 from host_selector import HostSelector
 from adb_client import AdbClient
+from gamepad import GamepadPoller
 
 BG_PATH = str(Path(__file__).parent.resolve() / "background.png")
 LOG_FORMAT = "%(asctime)s [%(levelname)s] %(message)s"
@@ -123,6 +124,7 @@ class MainWindow(QMainWindow):
         self._selector = None
         self._darken = None
         self._adb = None
+        self._gamepad = None
 
         central = BackgroundWidget(BG_PATH)
         self.setCentralWidget(central)
@@ -148,6 +150,9 @@ class MainWindow(QMainWindow):
         QTimer.singleShot(100, self._check_host)
 
     def closeEvent(self, event):
+        if self._gamepad:
+            self._gamepad.stop()
+            self._gamepad = None
         if self._adb:
             self._adb.disconnect()
             self._adb = None
@@ -211,12 +216,17 @@ class MainWindow(QMainWindow):
 
         if self._adb:
             self._adb.disconnect()
+        if self._gamepad:
+            self._gamepad.stop()
+            self._gamepad = None
 
         self._adb = AdbClient(ip, port)
         if self._adb.connect():
             logging.info("Connected")
             self._cfg["host"] = f"{ip}:{port}"
             save_config(self._cfg)
+            self._gamepad = GamepadPoller(self._adb.send_key_code)
+            self._gamepad.start()
         else:
             logging.warning("Connection failed")
             self._adb = None

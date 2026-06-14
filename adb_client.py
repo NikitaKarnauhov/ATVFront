@@ -70,6 +70,10 @@ class AdbClient:
             self._keyevent(code)
             log.info("Sent ADB key %s (%d)", qt_key, code)
 
+    def send_key_code(self, code):
+        self._keyevent(code)
+        log.info("Sent ADB key code %d", code)
+
     def send_char(self, char):
         code = _KEY_CHAR.get(char.upper())
         if code is not None:
