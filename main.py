@@ -170,10 +170,18 @@ class MainWindow(QMainWindow):
         if event.type() == QEvent.KeyPress:
             if self._selector and self._selector.isVisible():
                 return super().eventFilter(obj, event)
-            if self._adb:
+            if self._adb and self.isActiveWindow():
                 self._forward_key(event)
                 return True
         return super().eventFilter(obj, event)
+
+    def changeEvent(self, event):
+        if event.type() == QEvent.ActivationChange and self._gamepad:
+            if self.isActiveWindow():
+                self._gamepad.resume()
+            else:
+                self._gamepad.pause()
+        super().changeEvent(event)
 
     def _forward_key(self, event):
         key = _QT_TO_ADB_KEY.get(event.key())

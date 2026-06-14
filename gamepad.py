@@ -32,8 +32,12 @@ class GamepadPoller(QObject):
         self._timer.timeout.connect(self._poll)
         self._buttons_held = set()
         self._axis_held = set()
+        self._paused = False
 
     def start(self):
+        if self._joystick:
+            self._paused = False
+            return
         pygame.init()
         pg_joystick.init()
         count = pg_joystick.get_count()
@@ -49,6 +53,14 @@ class GamepadPoller(QObject):
                   self._joystick.get_numbuttons())
         self._timer.start(16)
 
+    def pause(self):
+        self._paused = True
+
+    def resume(self):
+        self._paused = False
+        self._buttons_held.clear()
+        self._axis_held.clear()
+
     def stop(self):
         self._timer.stop()
         if self._joystick:
@@ -58,6 +70,8 @@ class GamepadPoller(QObject):
         pygame.quit()
 
     def _poll(self):
+        if self._paused:
+            return
         pygame.event.pump()
         if not self._joystick:
             return
