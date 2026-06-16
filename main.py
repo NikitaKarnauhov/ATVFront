@@ -404,6 +404,7 @@ def main():
     args = parser.parse_args()
 
     app = QApplication(sys.argv)
+    app.setApplicationName("ATVFront")
     icon_path = Path(__file__).parent / "android.svg"
     app.setWindowIcon(QIcon(str(icon_path)))
     window = MainWindow()
