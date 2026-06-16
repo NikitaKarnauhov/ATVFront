@@ -1,11 +1,37 @@
 import logging
+import subprocess
 
 from ppadb.client import Client as AdbServer
 from i18n import __
 
 log = logging.getLogger(__name__)
 
-_SERVER = AdbServer("127.0.0.1", 5037)
+_SERVER = None
+
+
+def _ensure_server():
+    global _SERVER
+    if _SERVER is not None:
+        return _SERVER
+    try:
+        _SERVER = AdbServer("127.0.0.1", 5037)
+        _SERVER.version()
+        return _SERVER
+    except Exception:
+        pass
+
+    log.info(__("Starting ADB server..."))
+    subprocess.run(["adb", "start-server"], capture_output=True, timeout=10)
+    import time
+    for _ in range(10):
+        try:
+            _SERVER = AdbServer("127.0.0.1", 5037)
+            _SERVER.version()
+            return _SERVER
+        except Exception:
+            time.sleep(0.5)
+    _SERVER = AdbServer("127.0.0.1", 5037)
+    return _SERVER
 
 _KEY_MAP = {
     "KEY_UP": 19,
@@ -50,9 +76,10 @@ class AdbClient:
 
     def connect(self):
         try:
-            ok = _SERVER.remote_connect(self._host, self._port)
+            server = _ensure_server()
+            ok = server.remote_connect(self._host, self._port)
             if ok:
-                self._device = _SERVER.device(self._target)
+                self._device = server.device(self._target)
                 if self._device:
                     log.info(__("Connected to %s", self._target))
                     return True
@@ -62,7 +89,7 @@ class AdbClient:
 
     def disconnect(self):
         try:
-            _SERVER.remote_disconnect(self._target)
+            _ensure_server().remote_disconnect(self._target)
         except Exception:
             pass
         self._device = None

@@ -152,6 +152,10 @@ msgid "ADB reconnection failed"
 msgstr "Ошибка переподключения ADB"
 
 #: adb_client.py
+msgid "Starting ADB server..."
+msgstr "Запуск сервера ADB..."
+
+#: adb_client.py
 msgid "Sent key code %d"
 msgstr "Отправлен код клавиши %d"
 
