@@ -85,22 +85,32 @@ class AdbClient:
         code = _KEY_MAP.get(qt_key)
         if code is not None:
             self._keyevent(code)
-            log.info(__("Sent key %s (%d)", qt_key, code))
 
     def send_key_code(self, code):
         self._keyevent(code)
-        log.info(__("Sent key code %d", code))
 
     def send_char(self, char):
         code = _KEY_CHAR.get(char.upper())
         if code is not None:
             self._keyevent(code)
-            log.info(__("Sent key %s (%d)", char, code))
 
-    def _keyevent(self, code):
+    def _send_key_event(self, code):
         if not self._device:
-            return
+            return False
         try:
             self._device.shell(f"input keyevent {code}")
+            return True
         except Exception as e:
-            log.warning(__("Keyevent error: %s", e))
+            log.debug(__("Keyevent error: %s", e))
+            return False
+
+    def _keyevent(self, code):
+        if self._send_key_event(code):
+            return
+        self.disconnect()
+        log.info(__("ADB reconnecting..."))
+        if self.connect():
+            log.info(__("ADB reconnected"))
+            self._send_key_event(code)
+        else:
+            log.warning(__("ADB reconnection failed"))

@@ -140,6 +140,18 @@ msgid "Sent key %s (%d)"
 msgstr "Отправлена клавиша %s (%d)"
 
 #: adb_client.py
+msgid "ADB reconnecting..."
+msgstr "Переподключение ADB..."
+
+#: adb_client.py
+msgid "ADB reconnected"
+msgstr "ADB переподключен"
+
+#: adb_client.py
+msgid "ADB reconnection failed"
+msgstr "Ошибка переподключения ADB"
+
+#: adb_client.py
 msgid "Sent key code %d"
 msgstr "Отправлен код клавиши %d"
 
