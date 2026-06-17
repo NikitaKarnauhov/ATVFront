@@ -68,15 +68,22 @@ _KEY_CHAR = {
 
 
 class AdbClient:
-    def __init__(self, host, port=5555):
+    def __init__(self, serial=None, host=None, port=5555):
+        self._serial = serial
         self._host = host
         self._port = port
-        self._target = f"{host}:{port}"
+        self._target = serial or f"{host}:{port}"
         self._device = None
 
     def connect(self):
+        server = _ensure_server()
+        if self._serial:
+            self._device = server.device(self._serial)
+            if self._device:
+                log.info(__("Connected to %s", self._target))
+                return True
+            return False
         try:
-            server = _ensure_server()
             ok = server.remote_connect(self._host, self._port)
             if ok:
                 self._device = server.device(self._target)
@@ -88,10 +95,11 @@ class AdbClient:
         return False
 
     def disconnect(self):
-        try:
-            _ensure_server().remote_disconnect(self._target)
-        except Exception:
-            pass
+        if self._host:
+            try:
+                _ensure_server().remote_disconnect(self._target)
+            except Exception:
+                pass
         self._device = None
 
     def get_device_name(self):

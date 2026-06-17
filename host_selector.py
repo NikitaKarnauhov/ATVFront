@@ -5,7 +5,14 @@ from i18n import _
 
 TYPE_LABELS = {
     "adb": _("Android TV"),
+    "adb_usb": _("Android TV (USB)"),
     "musiccast": _("MusicCast"),
+}
+
+TYPE_COLORS = {
+    "adb": "#8AC4FF",
+    "adb_usb": "#8AC4FF",
+    "musiccast": "#FFB870",
 }
 
 
@@ -37,7 +44,7 @@ class _HostButton(QWidget):
             "adb": ("Android TV", "#8AC4FF"),
             "musiccast": ("MusicCast", "#FFB870"),
         }
-        type_text, type_color = type_map.get(device_type, (device_type, "#808080"))
+        type_text,         type_color = TYPE_COLORS.get(device_type, "#808080")
         type_size = max(ip_size - 1, 6)
         self._type_label = QLabel(TYPE_LABELS.get(device_type, device_type))
         self._type_label.setStyleSheet(

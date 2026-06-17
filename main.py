@@ -223,10 +223,14 @@ class MainWindow(QMainWindow):
 
         if adb_host:
             logging.info(__("Using saved ADB host: %s", adb_host))
-            parts = adb_host.split(":")
-            ip = parts[0]
-            port = int(parts[1]) if len(parts) > 1 else 5555
-            self._try_adb_connect(ip, port)
+            if ":" in adb_host:
+                parts = adb_host.split(":")
+                self._try_adb_connect({
+                    "address": parts[0],
+                    "port": int(parts[1]) if len(parts) > 1 else 5555,
+                })
+            else:
+                self._try_adb_connect({"serial": adb_host, "address": "usb", "port": 0})
 
         if mcast_host:
             logging.info(__("Using saved MusicCast host: %s", mcast_host))
@@ -249,7 +253,7 @@ class MainWindow(QMainWindow):
         )
         hosts = discover_hosts(self._cfg.get("discovery_timeout", 5))
 
-        adb_hosts = [h for h in hosts if h.get("type") == "adb"]
+        adb_hosts = [h for h in hosts if h.get("type") in ("adb", "adb_usb")]
         mcast_hosts = [h for h in hosts if h.get("type") == "musiccast"]
 
         for h in hosts:
@@ -280,7 +284,7 @@ class MainWindow(QMainWindow):
                self._cfg.get("discovery_timeout", 5))
         )
         hosts = discover_hosts(self._cfg.get("discovery_timeout", 5))
-        adb_hosts = [h for h in hosts if h.get("type") == "adb"]
+        adb_hosts = [h for h in hosts if h.get("type") in ("adb", "adb_usb")]
 
         for h in adb_hosts:
             logging.info(__("Found %s at %s:%d", h["name"], h["address"], h["port"]))
@@ -292,18 +296,28 @@ class MainWindow(QMainWindow):
         else:
             self._show_selector(adb_hosts, target="adb")
 
-    def _try_adb_connect(self, ip, port=5555, name=""):
-        logging.info(__("Connecting ADB to %s:%d...", ip, port))
+    def _try_adb_connect(self, host_info, name=""):
+        serial = host_info.get("serial")
+        ip = host_info.get("address")
+        port = host_info.get("port", 5555)
+
+        if serial:
+            logging.info(__("Connecting ADB to USB %s...", serial))
+        else:
+            logging.info(__("Connecting ADB to %s:%d...", ip, port))
 
         if self._gamepad:
             self._gamepad.stop()
             self._gamepad = None
 
-        self._adb = AdbClient(ip, port)
+        self._adb = AdbClient(serial=serial, host=ip, port=port)
         if self._adb.connect():
             logging.info(__("ADB connected"))
             self._device_type = "adb"
-            self._cfg["adb_host"] = f"{ip}:{port}"
+            if serial:
+                self._cfg["adb_host"] = serial
+            else:
+                self._cfg["adb_host"] = f"{ip}:{port}"
 
             device_name = name or self._adb.get_device_name()
             if device_name:
@@ -359,12 +373,14 @@ class MainWindow(QMainWindow):
             self._selector.hide()
             self._selector.deleteLater()
             self._selector = None
-        logging.info(
-            __("Selected ADB %s (%s:%d)",
-               host_info["name"], host_info["address"], host_info["port"])
-        )
-        self._try_adb_connect(host_info["address"], host_info["port"],
-                              host_info["name"])
+        if host_info.get("serial"):
+            logging.info(__("Selected ADB USB %s", host_info["name"]))
+        else:
+            logging.info(
+                __("Selected ADB %s (%s:%d)",
+                   host_info["name"], host_info["address"], host_info["port"])
+            )
+        self._try_adb_connect(host_info, host_info.get("name"))
 
     def _on_mcast_selected(self, host_key, host_info):
         self._hide_darken()

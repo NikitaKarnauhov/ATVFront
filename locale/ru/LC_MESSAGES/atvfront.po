@@ -20,6 +20,10 @@ msgid "Application started"
 msgstr "Приложение запущено"
 
 #: host_selector.py
+msgid "Android TV (USB)"
+msgstr "Android TV (USB)"
+
+#: host_selector.py
 msgid "Connection failed"
 msgstr "Ошибка подключения"
 
@@ -78,6 +82,14 @@ msgstr "Подключено к %s"
 #: main.py
 msgid "Connecting ADB to %s:%d..."
 msgstr "Подключение ADB к %s:%d..."
+
+#: main.py
+msgid "Selected ADB USB %s"
+msgstr "Выбран ADB USB %s"
+
+#: main.py
+msgid "Connecting ADB to USB %s..."
+msgstr "Подключение ADB к USB %s..."
 
 #: main.py
 msgid "Connecting MusicCast to %s:%d..."
