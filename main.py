@@ -346,8 +346,19 @@ class MainWindow(QMainWindow):
         else:
             logging.warning(__("MusicCast connection failed"))
             self._mcast = None
-            self._cfg["mcast_host"] = ""
-            save_config(self._cfg)
+            self._rediscover_mcast()
+
+    def _rediscover_mcast(self):
+        from musiccast import discover_musiccast
+        hosts = discover_musiccast(timeout=3)
+        if hosts:
+            mc = hosts[0]
+            logging.info(
+                __("Auto-selecting MusicCast %s", mc["name"])
+            )
+            self._try_mcast_connect(mc["address"], mc["port"])
+        else:
+            logging.info(__("No MusicCast replacement found, keeping saved config"))
 
     def _show_selector(self, hosts, target="adb"):
         self._show_darken()

@@ -144,6 +144,10 @@ msgid "Selected ADB %s (%s:%d)"
 msgstr "Выбран ADB %s (%s:%d)"
 
 #: main.py
+msgid "No MusicCast replacement found, keeping saved config"
+msgstr "Замена MusicCast не найдена, сохранены настройки"
+
+#: main.py
 msgid "Selected MusicCast %s (%s:%d)"
 msgstr "Выбран MusicCast %s (%s:%d)"
 
